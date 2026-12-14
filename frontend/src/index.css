@@ -13,12 +13,16 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
 
 a {
@@ -88,6 +92,14 @@ textarea {
   border-radius: 8px;
   font: inherit;
   background: #fff;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: auto;
 }
 
 input:focus,
@@ -443,19 +455,242 @@ textarea:focus {
   justify-content: flex-end;
 }
 
+/* Responsive Clinical Assessment & Mobile/Tablet Support */
+.assessment-main {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.topbar-logos {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-right: 0.85rem;
+  border-right: 1px solid #e2e8f0;
+}
+
+.topbar-logos img {
+  height: 34px;
+  width: auto;
+  object-fit: contain;
+}
+
+.stepper-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 100%;
+  background: #ffffff;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  font-size: 0.85rem;
+}
+
+.stepper-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.stepper-circle {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stepper-line {
+  width: 22px;
+  height: 2px;
+  flex-shrink: 0;
+}
+
+.intake-card {
+  padding: 1.75rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+
+.assessment-shell-chat {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assessment-main-chat {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+}
+
+.chat-options-bar {
+  padding: 0.65rem 1rem;
+  border-top: 1px solid #e2e8f0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.5rem;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.chat-option-btn {
+  border-radius: 10px;
+  border: 1.5px solid #0f766e;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.25;
+  transition: all 0.15s ease;
+}
+
+.chat-option-btn:hover {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
 @media (max-width: 768px) {
   .topbar {
     flex-wrap: wrap;
     gap: 10px;
-    padding: 12px 16px;
+    padding: 12px 14px;
   }
 
-  .form-row {
+  .topbar-brand {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .form-row,
+  .grid-2 {
     grid-template-columns: 1fr;
   }
 
   .btn {
     min-height: 42px;
+  }
+
+  .assessment-main {
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .intake-card {
+    padding: 1.15rem;
+  }
+
+  .assessment-main-chat {
+    padding: 0.5rem 0.5rem 0.6rem;
+  }
+
+  .chat-options-bar {
+    padding: 0.55rem 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+}
+
+.chat-mobile-actions {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .assessment-shell-chat .topbar,
+  .assessment-shell-chat .assessment-banner-header {
+    display: none;
+  }
+
+  .assessment-shell-chat .assessment-main-chat {
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .assessment-shell-chat .chat-card {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .chat-mobile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-logos {
+    padding-right: 0.5rem;
+    gap: 0.45rem;
+  }
+
+  .topbar-logos img {
+    height: 26px;
+  }
+
+  .stepper-pill {
+    width: 100%;
+    border-radius: 12px;
+    padding: 0.55rem 0.65rem;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+  }
+
+  .stepper-line {
+    width: 12px;
+  }
+
+  .auth-wrapper {
+    padding: 14px;
+  }
+
+  .auth-card {
+    padding: 1.35rem !important;
   }
 }
 

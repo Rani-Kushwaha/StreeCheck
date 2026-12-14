@@ -76,21 +76,9 @@ export default function SelfAssessment() {
 
   const [messages, setMessages] = useState([
     {
-      id: 'welcome-1',
-      sender: 'bot',
-      text: `Hello ${firstName}! I am your StreeCheck Clinical Assistant.`,
-      type: 'text',
-    },
-    {
-      id: 'welcome-2',
-      sender: 'bot',
-      text: 'We follow an adaptive 4-phase clinical triage flow:\n• Phase 0: Risk Profile Intake\n• Phase 1: Primary Breast Screening\n• Phase 2: Regional & Nodal Screening (Neck & Arm)\n• Phase 3: Systemic Screening (Respiratory, CNS, Musculoskeletal)',
-      type: 'text',
-    },
-    {
       id: 'p0-age',
       sender: 'bot',
-      text: 'Phase 0: Risk Profile Intake\nWhat is your current age group?',
+      text: `Hello ${firstName}! Let's begin your clinical screening.\n\nPhase 0 · Risk Profile Intake\nWhat is your current age group?`,
       type: 'text',
     },
   ]);
@@ -419,8 +407,9 @@ export default function SelfAssessment() {
 
   return (
     <div
+      className={intakeStep === 'assessment' ? 'assessment-shell-chat' : ''}
       style={{
-        minHeight: '100vh',
+        minHeight: intakeStep === 'assessment' ? undefined : '100vh',
         background: 'linear-gradient(180deg, #f0fdfa 0%, #f8fafc 45%, #f1f5f9 100%)',
       }}
     >
@@ -434,109 +423,86 @@ export default function SelfAssessment() {
           boxShadow: '0 1px 8px rgba(15, 23, 42, 0.05)',
         }}
       >
-        <div className="topbar-brand" style={{ gap: '0.9rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.7rem',
-              paddingRight: '0.9rem',
-              borderRight: '1px solid #e2e8f0',
-            }}
-          >
+        <div className="topbar-brand">
+          <div className="topbar-logos">
             <img
               src="/logos/drishti-logo.png"
               alt="DRISHTI CPS Foundation"
-              style={{ height: '38px', width: 'auto', objectFit: 'contain' }}
             />
             <img
               src="/logos/charak-logo.png"
               alt="Charak Center for Digital Healthcare"
-              style={{ height: '30px', width: 'auto', objectFit: 'contain' }}
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <strong style={{ color: '#0f766e', letterSpacing: '-0.01em' }}>StreeCheck</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <img
+              src="/logos/streecheck-app-logo.svg"
+              alt="StreeCheck App Logo"
+              style={{ width: '28px', height: '28px', borderRadius: '7px', flexShrink: 0 }}
+            />
+            <strong style={{ color: '#0f172a', letterSpacing: '-0.01em' }}>
+              Stree<span style={{ color: '#0f766e' }}>Check</span>
+            </strong>
             <span className="role-pill">Patient</span>
           </div>
         </div>
         <div className="topbar-actions">
-          <span style={{ fontSize: '0.9rem', color: '#475569' }}>
+          <span style={{ fontSize: '0.88rem', color: '#475569' }}>
             Signed in as <strong style={{ color: '#0f172a' }}>{user?.name}</strong>
           </span>
-          {intakeStep === 'assessment' && (
-            <button onClick={resetChat} className="btn btn-outline btn-sm">
-              Restart
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            {intakeStep === 'assessment' && (
+              <button onClick={resetChat} className="btn btn-outline btn-sm">
+                Restart
+              </button>
+            )}
+            <button onClick={logout} className="btn btn-outline btn-sm">
+              Sign Out
             </button>
-          )}
-          <button onClick={logout} className="btn btn-outline btn-sm">
-            Sign Out
-          </button>
+          </div>
         </div>
       </header>
 
-      <main style={{ maxWidth: '880px', margin: '0 auto', padding: '1.75rem 1rem 3rem' }}>
-        {/* Clinical Stepper */}
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <h1 style={{ margin: '0 0 0.25rem', color: '#0f172a', fontSize: '1.7rem', fontWeight: 700 }}>
+      <main className={intakeStep === 'assessment' ? 'assessment-main-chat' : 'assessment-main'}>
+        {/* Clinical Stepper (hidden only on phones during Step 3 via CSS) */}
+        <div className="assessment-banner-header" style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+          <h1 style={{ margin: '0 0 0.25rem', color: '#0f172a', fontSize: 'clamp(1.35rem, 4vw, 1.75rem)', fontWeight: 700, lineHeight: 1.25 }}>
             Breast Cancer Risk Assessment
           </h1>
-          <p style={{ margin: '0 0 1.25rem', color: '#64748b', fontSize: '0.93rem' }}>
+          <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: 'clamp(0.84rem, 2.5vw, 0.94rem)' }}>
             Smart Breast Health Screening &amp; Clinical Risk Stratification
           </p>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.65rem',
-              background: '#ffffff',
-              padding: '0.5rem 1.25rem',
-              borderRadius: '999px',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
-              fontSize: '0.85rem',
-            }}
-          >
+          <div className="stepper-pill">
             {[
-              { key: 'details', num: 1, label: 'Patient Details' },
+              { key: 'details', num: 1, label: 'Details' },
               { key: 'consent', num: 2, label: 'Consent' },
-              { key: 'assessment', num: 3, label: 'Clinical Assessment' },
+              { key: 'assessment', num: 3, label: 'Assessment' },
             ].map((s, idx) => {
               const order = { details: 0, consent: 1, assessment: 2 };
               const isDone = order[intakeStep] > idx;
               const isCurrent = order[intakeStep] === idx;
               return (
-                <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <div key={s.key} className="stepper-item">
                   {idx > 0 && (
                     <span
+                      className="stepper-line"
                       style={{
-                        width: '28px',
-                        height: '2px',
                         background: isDone || isCurrent ? '#0f766e' : '#cbd5e1',
                       }}
                     />
                   )}
                   <span
+                    className="stepper-item"
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
                       fontWeight: isCurrent ? 700 : 500,
                       color: isCurrent ? '#0f766e' : isDone ? '#0d9488' : '#94a3b8',
                     }}
                   >
                     <span
+                      className="stepper-circle"
                       style={{
-                        width: '22px',
-                        height: '22px',
-                        borderRadius: '999px',
                         background: isCurrent || isDone ? '#0f766e' : '#e2e8f0',
                         color: isCurrent || isDone ? '#ffffff' : '#64748b',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
                       }}
                     >
                       {isDone ? '✓' : s.num}
@@ -556,19 +522,16 @@ export default function SelfAssessment() {
               e.preventDefault();
               setIntakeStep('consent');
             }}
-            style={{ display: 'grid', gap: '1.25rem' }}
+            style={{ display: 'grid', gap: '1.15rem' }}
           >
             {/* Card A: Study & Participant Identification */}
             <div
-              className="card"
+              className="card intake-card"
               style={{
-                padding: '1.75rem',
-                borderRadius: '14px',
                 borderTop: '4px solid #0f766e',
-                boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
               }}
             >
-              <div style={{ marginBottom: '1.15rem' }}>
+              <div style={{ marginBottom: '1rem' }}>
                 <span
                   style={{
                     fontSize: '0.72rem',
@@ -580,12 +543,12 @@ export default function SelfAssessment() {
                 >
                   Section A · Identification
                 </span>
-                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.2rem', color: '#0f172a' }}>
+                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.15rem', color: '#0f172a' }}>
                   Participant &amp; Clinical Site Details
                 </h2>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div className="grid-2">
                 <label>
                   <span>
                     Patient ID <strong style={{ color: '#dc2626' }}>*</strong>
@@ -646,15 +609,12 @@ export default function SelfAssessment() {
 
             {/* Card B: Physical Measurements (with "Not sure" option ONLY on Height and Weight) */}
             <div
-              className="card"
+              className="card intake-card"
               style={{
-                padding: '1.75rem',
-                borderRadius: '14px',
                 borderTop: '4px solid #0284c7',
-                boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
               }}
             >
-              <div style={{ marginBottom: '1.15rem' }}>
+              <div style={{ marginBottom: '1rem' }}>
                 <span
                   style={{
                     fontSize: '0.72rem',
@@ -666,7 +626,7 @@ export default function SelfAssessment() {
                 >
                   Section B · Anthropometrics
                 </span>
-                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.2rem', color: '#0f172a' }}>
+                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.15rem', color: '#0f172a' }}>
                   Physical Measurements
                 </h2>
                 <p className="muted-small" style={{ margin: '0.25rem 0 0' }}>
@@ -674,7 +634,7 @@ export default function SelfAssessment() {
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+              <div className="grid-2">
                 {/* Height */}
                 <div
                   style={{
@@ -802,12 +762,9 @@ export default function SelfAssessment() {
         {/* STEP 2: PARTICIPANT CONSENT + DEMO CONSENT FORM */}
         {intakeStep === 'consent' && (
           <div
-            className="card"
+            className="card intake-card"
             style={{
-              padding: '2rem',
-              borderRadius: '14px',
               borderTop: '4px solid #0f766e',
-              boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -988,7 +945,7 @@ export default function SelfAssessment() {
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
               <button
                 type="button"
                 onClick={() => setIntakeStep('details')}
@@ -1011,63 +968,90 @@ export default function SelfAssessment() {
 
         {/* STEP 3: GUIDED CLINICAL ASSESSMENT CHAT */}
         {intakeStep === 'assessment' && (
-          <div
-            className="card"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              height: '72vh',
-              minHeight: '520px',
-              padding: 0,
-              borderRadius: '14px',
-              overflow: 'hidden',
-              boxShadow: '0 8px 28px rgba(15, 23, 42, 0.08)',
-            }}
-          >
+          <div className="card chat-card">
             {/* Chat Header */}
             <div
               style={{
-                padding: '1rem 1.35rem',
+                padding: '0.75rem 1rem',
                 borderBottom: '1px solid #e2e8f0',
                 background: 'linear-gradient(90deg, #0f766e 0%, #115e59 100%)',
                 color: '#ffffff',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: '0.75rem',
+                flexShrink: 0,
               }}
             >
-              <div>
-                <strong style={{ fontSize: '1.05rem', display: 'block' }}>
+              <div style={{ minWidth: 0 }}>
+                <strong style={{ fontSize: '0.98rem', display: 'block', lineHeight: 1.2 }}>
                   Guided Clinical Assessment
                 </strong>
-                <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
-                  Subject: {patientDetails.subjectId} · Adaptive 4-Phase Oncology Triage
+                <span style={{ fontSize: '0.76rem', opacity: 0.9, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  Subject: {patientDetails.subjectId} · Adaptive 4-Phase Triage
                 </span>
               </div>
-              <span
-                style={{
-                  background: 'rgba(255,255,255,0.18)',
-                  color: '#ffffff',
-                  padding: '0.3rem 0.75rem',
-                  borderRadius: '999px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                }}
-              >
-                {activePhaseNum === 0
-                  ? 'Phase 0 · Profile'
-                  : activePhaseNum === 1
-                    ? 'Phase 1 · Primary'
-                    : activePhaseNum === 2
-                      ? 'Phase 2 · Regional'
-                      : activePhaseNum === 3
-                        ? 'Phase 3 · Systemic'
-                        : 'Phase 4 · Report'}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                <span
+                  style={{
+                    background: 'rgba(255,255,255,0.18)',
+                    color: '#ffffff',
+                    padding: '0.28rem 0.65rem',
+                    borderRadius: '999px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {activePhaseNum === 0
+                    ? 'Phase 0 · Profile'
+                    : activePhaseNum === 1
+                      ? 'Phase 1 · Primary'
+                      : activePhaseNum === 2
+                        ? 'Phase 2 · Regional'
+                        : activePhaseNum === 3
+                          ? 'Phase 3 · Systemic'
+                          : 'Phase 4 · Report'}
+                </span>
+                <div className="chat-mobile-actions">
+                  <button
+                    type="button"
+                    onClick={resetChat}
+                    style={{
+                      background: 'rgba(255,255,255,0.16)',
+                      color: '#ffffff',
+                      border: '1px solid rgba(255,255,255,0.3)',
+                      borderRadius: '6px',
+                      padding: '0.25rem 0.5rem',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Restart
+                  </button>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    style={{
+                      background: 'rgba(255,255,255,0.16)',
+                      color: '#ffffff',
+                      border: '1px solid rgba(255,255,255,0.3)',
+                      borderRadius: '6px',
+                      padding: '0.25rem 0.5rem',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Exit
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Subtle Phase Progress Bar */}
-            <div style={{ height: '4px', background: '#e2e8f0' }}>
+            <div style={{ height: '4px', background: '#e2e8f0', flexShrink: 0 }}>
               <div
                 style={{
                   height: '100%',
@@ -1083,11 +1067,12 @@ export default function SelfAssessment() {
               ref={scrollRef}
               style={{
                 flex: 1,
+                minHeight: 0,
                 overflowY: 'auto',
-                padding: '1.25rem',
+                padding: '1rem',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.9rem',
+                gap: '0.75rem',
                 background: '#f8fafc',
               }}
             >
@@ -1096,15 +1081,16 @@ export default function SelfAssessment() {
                   key={msg.id}
                   style={{
                     alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-                    maxWidth: msg.type === 'checklist' || msg.type === 'risk_report' ? '92%' : '80%',
+                    maxWidth: msg.type === 'checklist' || msg.type === 'risk_report' ? '96%' : '86%',
                     background: msg.sender === 'user' ? '#0f766e' : '#ffffff',
                     color: msg.sender === 'user' ? '#ffffff' : '#0f172a',
-                    padding: '0.85rem 1.05rem',
+                    padding: '0.75rem 0.95rem',
                     borderRadius: msg.sender === 'user' ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
                     border: msg.sender === 'user' ? 'none' : '1px solid #e2e8f0',
                     boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
                     whiteSpace: 'pre-line',
-                    fontSize: '0.94rem',
+                    fontSize: '0.92rem',
+                    lineHeight: 1.45,
                   }}
                 >
                   <div>{msg.text}</div>
@@ -1239,27 +1225,13 @@ export default function SelfAssessment() {
 
             {/* Quick-Reply Suggestion Chips */}
             {suggestions.length > 0 && (
-              <div
-                style={{
-                  padding: '0.7rem 1.25rem',
-                  borderTop: '1px solid #e2e8f0',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  background: '#ffffff',
-                }}
-              >
+              <div className="chat-options-bar">
                 {suggestions.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => handleUserResponse(s)}
-                    className="btn btn-outline btn-sm"
-                    style={{
-                      borderRadius: '999px',
-                      borderColor: '#0f766e',
-                      color: '#0f766e',
-                    }}
+                    className="chat-option-btn"
                   >
                     {s}
                   </button>
@@ -1275,24 +1247,26 @@ export default function SelfAssessment() {
               }}
               style={{
                 display: 'flex',
-                gap: '0.6rem',
-                padding: '0.85rem 1.25rem',
+                gap: '0.5rem',
+                padding: '0.65rem 0.9rem',
                 borderTop: '1px solid #e2e8f0',
                 background: '#ffffff',
+                flexShrink: 0,
               }}
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your response or click an option above..."
+                placeholder="Type your response or tap an option..."
                 disabled={phase === 'p4_report' || submitting}
-                style={{ flex: 1 }}
+                style={{ flex: 1, padding: '0.55rem 0.8rem' }}
               />
               <button
                 type="submit"
                 disabled={!input.trim() || phase === 'p4_report' || submitting}
                 className="btn btn-primary"
+                style={{ width: 'auto', flexShrink: 0, padding: '0.55rem 1rem' }}
               >
                 Send
               </button>

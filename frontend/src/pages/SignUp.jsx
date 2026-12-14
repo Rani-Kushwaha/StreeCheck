@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BrandBanner from '../components/BrandBanner';
 
 export default function SignUp() {
   const { signup } = useAuth();
@@ -31,12 +32,23 @@ export default function SignUp() {
   };
 
   return (
-    <div className="auth-wrapper">
-      <div className="card auth-card">
-        <div className="brand-header">
-          <h1>StreeCheck</h1>
-          <p className="subtitle">Create your account</p>
-        </div>
+    <div
+      className="auth-wrapper"
+      style={{
+        background: 'linear-gradient(135deg, #f0fdfa 0%, #f8fafc 50%, #e0f2fe 100%)',
+      }}
+    >
+      <div
+        className="card auth-card"
+        style={{
+          maxWidth: '480px',
+          padding: '2rem',
+          borderRadius: '16px',
+          borderTop: '4px solid #0f766e',
+          boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
+        }}
+      >
+        <BrandBanner subtitle="Create your clinical screening account" />
 
         {error && <div className="alert alert-error">{error}</div>}
 
@@ -53,7 +65,7 @@ export default function SignUp() {
           </label>
 
           <label>
-            Email
+            Email Address
             <input
               type="email"
               required
@@ -112,8 +124,13 @@ export default function SignUp() {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Creating account...' : 'Sign Up'}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading}
+            style={{ marginTop: '0.4rem', padding: '0.75rem', fontSize: '0.98rem' }}
+          >
+            {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
 
