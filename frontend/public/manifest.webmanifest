@@ -1,0 +1,24 @@
+{
+  "name": "StreeCheck Clinical Screening",
+  "short_name": "StreeCheck",
+  "description": "Smart Breast Health Screening & Clinical Risk Stratification",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0fdfa",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/logos/drishti-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logos/drishti-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
