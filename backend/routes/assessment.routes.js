@@ -27,6 +27,9 @@ router.post('/', protect, authorizeRole('patient'), async (req, res) => {
       additionalNotes = '',
       patientDetails = {},
       consent = {},
+      baselineProfile = {},
+      selectedSide = '',
+      phaseBreakdown = {},
       riskScore: clientRiskScore,
       riskLevel: clientRiskLevel,
     } = req.body;
@@ -44,12 +47,25 @@ router.post('/', protect, authorizeRole('patient'), async (req, res) => {
       weight: patientDetails.weightNotSure || !patientDetails.weight ? undefined : Number(patientDetails.weight),
     };
 
+    const cleanBaselineProfile = {
+      ageGroup: baselineProfile.ageGroup || '',
+      age: baselineProfile.age ? Number(baselineProfile.age) : undefined,
+      familyHistory: baselineProfile.familyHistory || '',
+      breastfeedingHistory: baselineProfile.breastfeedingHistory || '',
+      hormonalContraceptives: baselineProfile.hormonalContraceptives || '',
+      firstChildbirth: baselineProfile.firstChildbirth || '',
+      smokingHistory: baselineProfile.smokingHistory || '',
+    };
+
     const assessment = await Assessment.create({
       patient: req.user._id,
       answers,
       additionalNotes,
       patientDetails: cleanPatientDetails,
       consent,
+      baselineProfile: cleanBaselineProfile,
+      selectedSide: String(selectedSide || ''),
+      phaseBreakdown,
       riskScore,
       riskLevel,
       status: 'pending',
@@ -93,7 +109,7 @@ router.patch('/:id', protect, authorizeRole('doctor'), async (req, res) => {
       return res.status(404).json({ message: 'Assessment not found' });
     }
 
-    if (status && ['pending', 'reviewed'].includes(status)) {
+    if (status && ['pending', 'reviewed', 'update_requested'].includes(status)) {
       assessment.status = status;
     } else {
       assessment.status = 'reviewed';

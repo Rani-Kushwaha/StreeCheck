@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
+import ClinicalRecordModal from '../components/ClinicalRecordModal';
 
 export default function DoctorDashboard() {
   const { user, logout } = useAuth();
@@ -33,13 +34,12 @@ export default function DoctorDashboard() {
     setDoctorNotes(item.doctorNotes || '');
   };
 
-  const handleMarkReviewed = async (e) => {
-    e.preventDefault();
+  const handleSaveStatus = async (status = 'reviewed') => {
     if (!selected) return;
     setSaving(true);
     try {
       const { data } = await api.patch(`/assessments/${selected._id}`, {
-        status: 'reviewed',
+        status,
         doctorNotes,
       });
       setAssessments((prev) => prev.map((a) => (a._id === data._id ? data : a)));
@@ -112,7 +112,7 @@ export default function DoctorDashboard() {
                     </td>
                     <td>
                       <span className={`status-badge status-${item.status}`}>
-                        {item.status}
+                        {item.status === 'update_requested' ? 'Update Requested' : item.status}
                       </span>
                     </td>
                     <td>
@@ -135,120 +135,14 @@ export default function DoctorDashboard() {
         )}
 
         {selected && (
-          <div className="modal-backdrop" onClick={() => setSelected(null)}>
-            <div className="card modal-card" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-header">
-                <div>
-                  <h2>{selected.patient?.name || 'Patient Report'}</h2>
-                  <p className="subtitle">
-                    {selected.patient?.email}
-                    {selected.patient?.age ? ` • Age ${selected.patient.age}` : ''}
-                    {selected.patient?.phone ? ` • ${selected.patient.phone}` : ''}
-                  </p>
-                </div>
-                <button className="btn btn-outline btn-sm" onClick={() => setSelected(null)}>
-                  Close
-                </button>
-              </div>
-
-              <div className="summary-grid">
-                <div className="summary-item">
-                  <span className="summary-label">Risk Level</span>
-                  <span className={`risk-badge risk-${selected.riskLevel.toLowerCase()}`}>
-                    {selected.riskLevel} (Score: {selected.riskScore})
-                  </span>
-                </div>
-                <div className="summary-item">
-                  <span className="summary-label">Status</span>
-                  <span className={`status-badge status-${selected.status}`}>{selected.status}</span>
-                </div>
-              </div>
-
-              {selected.patientDetails?.subjectId && (
-                <div className="detail-section">
-                  <h4>Patient Study Details</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.9rem' }}>
-                    <div><strong>Patient ID:</strong> {selected.patientDetails.subjectId}</div>
-                    <div><strong>Institution:</strong> {selected.patientDetails.institutionName}</div>
-                    <div><strong>Age:</strong> {selected.patientDetails.age} yrs</div>
-                    <div>
-                      <strong>Height / Weight:</strong>{' '}
-                      {selected.patientDetails.heightNotSure
-                        ? 'Not sure'
-                        : selected.patientDetails.height
-                          ? `${selected.patientDetails.height} cm`
-                          : '—'}{' '}
-                      /{' '}
-                      {selected.patientDetails.weightNotSure
-                        ? 'Not sure'
-                        : selected.patientDetails.weight
-                          ? `${selected.patientDetails.weight} kg`
-                          : '—'}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {selected.consent?.consentImage && (
-                <div className="detail-section">
-                  <h4>Participant Consent &amp; Photo</h4>
-                  <img
-                    src={selected.consent.consentImage}
-                    alt="Patient consent"
-                    style={{ maxHeight: '180px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                  />
-                </div>
-              )}
-
-              <div className="detail-section">
-                <h4>Reported Symptoms ({selected.answers?.length || 0})</h4>
-                {selected.answers?.length ? (
-                  <ul className="symptom-list">
-                    {selected.answers.map((ans, idx) => (
-                      <li key={idx}>
-                        <span>{ans.questionText}</span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span
-                            className={`risk-badge risk-${ans.relevance === 'H' ? 'high' : ans.relevance === 'M' ? 'moderate' : 'low'
-                              }`}
-                          >
-                            {ans.relevance === 'H' ? 'High' : ans.relevance === 'M' ? 'Moderate' : 'Low'}
-                          </span>
-                          <span className="muted-small">Weight {ans.weight}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="subtitle">No symptoms selected.</p>
-                )}
-              </div>
-
-              {selected.additionalNotes && (
-                <div className="detail-section">
-                  <h4>Patient Notes</h4>
-                  <p>{selected.additionalNotes}</p>
-                </div>
-              )}
-
-              <form onSubmit={handleMarkReviewed} className="form-stack">
-                <label>
-                  Doctor Notes
-                  <textarea
-                    rows={3}
-                    value={doctorNotes}
-                    onChange={(e) => setDoctorNotes(e.target.value)}
-                    placeholder="Add clinical observations or next steps..."
-                  />
-                </label>
-                <div className="modal-actions">
-                  <button type="submit" className="btn btn-primary" disabled={saving}>
-                    {saving ? 'Saving...' : 'Mark as Reviewed'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <ClinicalRecordModal
+            assessment={selected}
+            doctorNotes={doctorNotes}
+            setDoctorNotes={setDoctorNotes}
+            saving={saving}
+            onSaveStatus={handleSaveStatus}
+            onClose={() => setSelected(null)}
+          />
         )}
       </main>
     </div>

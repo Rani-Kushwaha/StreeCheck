@@ -52,6 +52,7 @@ export default function SelfAssessment() {
 
   const [phase, setPhase] = useState('p0_age');
   const [profile, setProfile] = useState({
+    ageGroup: '',
     age: '',
     breastfeedingHistory: '',
     hormonalContraceptives: '',
@@ -172,7 +173,7 @@ export default function SelfAssessment() {
 
       const { data } = await api.post('/assessments', {
         answers: formattedAnswers,
-        additionalNotes: `Guided Chatbot Assessment | Risk Tier: ${analysis.riskTier} | Score: ${analysis.totalScore}`,
+        additionalNotes: '',
         patientDetails: {
           subjectId: patientDetails.subjectId,
           institutionName: patientDetails.institutionName,
@@ -183,6 +184,21 @@ export default function SelfAssessment() {
           weight: patientDetails.weightNotSure ? undefined : Number(patientDetails.weight) || undefined,
         },
         consent,
+        baselineProfile: finalProfile,
+        selectedSide,
+        phaseBreakdown: {
+          brmScore: analysis.brm.score,
+          phase1Raw: analysis.phased.phaseRaw[1],
+          phase1Multiplier: analysis.phased.multipliers[1],
+          phase1Weighted: analysis.phased.phaseWeighted[1],
+          phase2Raw: analysis.phased.phaseRaw[2],
+          phase2Multiplier: analysis.phased.multipliers[2],
+          phase2Weighted: analysis.phased.phaseWeighted[2],
+          phase3Raw: analysis.phased.phaseRaw[3],
+          phase3Multiplier: analysis.phased.multipliers[3],
+          phase3Weighted: analysis.phased.phaseWeighted[3],
+          overrides: analysis.override.rules,
+        },
         riskScore: analysis.totalScore,
         riskLevel: analysis.riskTier,
       });
@@ -286,7 +302,7 @@ export default function SelfAssessment() {
       else if (lower.includes('> 50')) ageVal = 55;
       else if (!Number.isNaN(Number(trimmed))) ageVal = Number(trimmed);
 
-      setProfile((p) => ({ ...p, age: ageVal }));
+      setProfile((p) => ({ ...p, age: ageVal, ageGroup: trimmed }));
       setPhase('p0_family');
       addBotMessage('Do you have a family history of breast cancer (mother, sister, or daughter)?');
       setSuggestions(['No', 'Yes — Mother', 'Yes — Sister', 'Yes — Daughter']);
@@ -352,6 +368,7 @@ export default function SelfAssessment() {
   const resetChat = () => {
     setPhase('p0_age');
     setProfile({
+      ageGroup: '',
       age: '',
       breastfeedingHistory: '',
       hormonalContraceptives: '',

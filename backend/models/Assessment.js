@@ -52,9 +52,45 @@ const assessmentSchema = new mongoose.Schema(
       agreedVoluntary: { type: Boolean, default: false },
       consentImage: { type: String, default: '' },
     },
+    baselineProfile: {
+      ageGroup: { type: String, trim: true, default: '' },
+      age: { type: Number },
+      familyHistory: { type: String, trim: true, default: '' },
+      breastfeedingHistory: { type: String, trim: true, default: '' },
+      hormonalContraceptives: { type: String, trim: true, default: '' },
+      firstChildbirth: { type: String, trim: true, default: '' },
+      smokingHistory: { type: String, trim: true, default: '' },
+    },
+    selectedSide: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    phaseBreakdown: {
+      brmScore: { type: Number, default: 0 },
+      phase1Raw: { type: Number, default: 0 },
+      phase1Multiplier: { type: Number, default: 1 },
+      phase1Weighted: { type: Number, default: 0 },
+      phase2Raw: { type: Number, default: 0 },
+      phase2Multiplier: { type: Number, default: 1 },
+      phase2Weighted: { type: Number, default: 0 },
+      phase3Raw: { type: Number, default: 0 },
+      phase3Multiplier: { type: Number, default: 1 },
+      phase3Weighted: { type: Number, default: 0 },
+      overrides: {
+        type: [
+          {
+            id: { type: String, default: '' },
+            title: { type: String, default: '' },
+            description: { type: String, default: '' },
+          },
+        ],
+        default: [],
+      },
+    },
     status: {
       type: String,
-      enum: ['pending', 'reviewed'],
+      enum: ['pending', 'reviewed', 'update_requested'],
       default: 'pending',
     },
     doctorNotes: {
