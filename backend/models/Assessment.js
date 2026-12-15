@@ -17,7 +17,7 @@ const assessmentSchema = new mongoose.Schema(
     patient: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
     },
     answers: {
       type: [answerSchema],
@@ -39,9 +39,12 @@ const assessmentSchema = new mongoose.Schema(
       default: 'Low',
     },
     patientDetails: {
+      patientName: { type: String, trim: true, default: '' },
       subjectId: { type: String, trim: true, default: '' },
       institutionName: { type: String, trim: true, default: '' },
       age: { type: Number },
+      gender: { type: String, trim: true, default: 'Female' },
+      phone: { type: String, trim: true, default: '' },
       height: { type: Number },
       heightNotSure: { type: Boolean, default: false },
       weight: { type: Number },

@@ -229,7 +229,9 @@ export default function ClinicalRecordModal({
   const meta = PRIORITY_META[tier] || PRIORITY_META.Low;
   const details = assessment.patientDetails || {};
   const profile = assessment.baselineProfile || {};
+  const displayName = details.patientName || assessment.patient?.name || 'Patient';
   const displayAge = details.age || assessment.patient?.age || profile.age;
+  const displayPhone = details.phone || assessment.patient?.phone;
   const sideLabel = (assessment.selectedSide || 'both').toUpperCase();
   const totalQuestions = symptomsData.reduce((sum, g) => sum + g.options.length, 0);
 
@@ -248,8 +250,9 @@ export default function ClinicalRecordModal({
             </div>
             <h2 className="cr-title">Patient-Reported Breast Health &amp; Risk Triage Intake</h2>
             <p className="cr-meta-line">
-              Patient: <strong>{assessment.patient?.name || 'Unknown'}</strong>
+              Patient: <strong>{displayName}</strong>
               {displayAge ? ` (Age ${displayAge})` : ''}
+              {details.gender ? ` • ${details.gender}` : ''}
               {' • '}ID: <strong>{details.subjectId || assessment._id.slice(-8)}</strong>
               {details.institutionName ? ` • Institution: ${details.institutionName}` : ''}
               {' • '}Protocol: <strong>Clinical Oncology Triage Algorithm</strong>
@@ -339,8 +342,10 @@ export default function ClinicalRecordModal({
           <div className="cr-context-grid">
             <div className="cr-kv-card">
               <span className="cr-micro-label">PATIENT CONTACT</span>
-              <strong>{assessment.patient?.email || '—'}</strong>
-              {assessment.patient?.phone && <span className="muted-small">{assessment.patient.phone}</span>}
+              <strong>{displayPhone || assessment.patient?.email || 'Walk-in / Tablet Intake'}</strong>
+              {displayPhone && assessment.patient?.email && (
+                <span className="muted-small">{assessment.patient.email}</span>
+              )}
             </div>
             <div className="cr-kv-card">
               <span className="cr-micro-label">INSTITUTION &amp; SUBJECT ID</span>

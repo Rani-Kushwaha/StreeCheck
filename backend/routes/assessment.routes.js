@@ -1,6 +1,5 @@
 const express = require('express');
 const Assessment = require('../models/Assessment');
-const { protect, authorizeRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -19,8 +18,8 @@ const computeRisk = (answers = []) => {
   return { riskScore, riskLevel };
 };
 
-// POST /api/assessments (Protected: Patient)
-router.post('/', protect, authorizeRole('patient'), async (req, res) => {
+// POST /api/assessments (Workstation direct submission)
+router.post('/', async (req, res) => {
   try {
     const {
       answers = [],
@@ -38,9 +37,12 @@ router.post('/', protect, authorizeRole('patient'), async (req, res) => {
     const riskLevel = clientRiskLevel || computed.riskLevel;
 
     const cleanPatientDetails = {
+      patientName: patientDetails.patientName || '',
       subjectId: patientDetails.subjectId || '',
       institutionName: patientDetails.institutionName || '',
       age: patientDetails.age ? Number(patientDetails.age) : undefined,
+      gender: patientDetails.gender || 'Female',
+      phone: patientDetails.phone || '',
       heightNotSure: Boolean(patientDetails.heightNotSure),
       height: patientDetails.heightNotSure || !patientDetails.height ? undefined : Number(patientDetails.height),
       weightNotSure: Boolean(patientDetails.weightNotSure),
@@ -58,7 +60,6 @@ router.post('/', protect, authorizeRole('patient'), async (req, res) => {
     };
 
     const assessment = await Assessment.create({
-      patient: req.user._id,
       answers,
       additionalNotes,
       patientDetails: cleanPatientDetails,
@@ -77,19 +78,10 @@ router.post('/', protect, authorizeRole('patient'), async (req, res) => {
   }
 });
 
-// GET /api/assessments/my (Protected: Patient - view own history)
-router.get('/my', protect, authorizeRole('patient'), async (req, res) => {
+// GET /api/assessments (Workstation: fetch all assessments)
+router.get('/', async (req, res) => {
   try {
-    const assessments = await Assessment.find({ patient: req.user._id }).sort({ createdAt: -1 });
-    res.json(assessments);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch your assessments', error: error.message });
-  }
-});
-
-// GET /api/assessments (Protected: Doctor)
-router.get('/', protect, authorizeRole('doctor'), async (req, res) => {
-  try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const assessments = await Assessment.find()
       .populate('patient', 'name email age phone')
       .sort({ createdAt: -1 });
@@ -99,8 +91,8 @@ router.get('/', protect, authorizeRole('doctor'), async (req, res) => {
   }
 });
 
-// PATCH /api/assessments/:id (Protected: Doctor)
-router.patch('/:id', protect, authorizeRole('doctor'), async (req, res) => {
+// PATCH /api/assessments/:id (Workstation: doctor review update)
+router.patch('/:id', async (req, res) => {
   try {
     const { status, doctorNotes } = req.body;
     const assessment = await Assessment.findById(req.params.id);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import symptomsData from '../data/symptoms_questions.json';
 import { calculateClinicalRiskAnalysis } from '../utils/assessmentEngine';
@@ -29,26 +29,36 @@ function createDemoConsentDataUrl(name, subjectId) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+function getInitials(name) {
+  const parts = String(name || 'P').trim().split(/\s+/);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return String(name || 'P').slice(0, 2).toUpperCase();
+}
+
 export default function SelfAssessment() {
-  const { user, logout } = useAuth();
-  const firstName = user?.name?.split(' ')[0] || 'Patient';
+  const navigate = useNavigate();
 
   const [intakeStep, setIntakeStep] = useState('details'); // 'details' | 'consent' | 'assessment'
   const [patientDetails, setPatientDetails] = useState({
-    subjectId: '',
+    patientName: '',
+    subjectId: `PT-${Math.floor(100000 + Math.random() * 900000)}`,
     institutionName: '',
-    age: user?.age ? String(user.age) : '',
+    age: '',
+    gender: 'Female',
+    phone: '',
     height: '',
     heightNotSure: false,
     weight: '',
     weightNotSure: false,
   });
+  const firstName = patientDetails.patientName.trim().split(' ')[0] || 'Patient';
   const [consent, setConsent] = useState({
     agreed18Plus: false,
     agreedVoluntary: false,
     consentImage: '',
   });
   const [showDemoForm, setShowDemoForm] = useState(true);
+  const [completedAnalysis, setCompletedAnalysis] = useState(null);
 
   const [phase, setPhase] = useState('p0_age');
   const [profile, setProfile] = useState({
@@ -163,9 +173,12 @@ export default function SelfAssessment() {
         answers: formattedAnswers,
         additionalNotes: '',
         patientDetails: {
+          patientName: patientDetails.patientName,
           subjectId: patientDetails.subjectId,
           institutionName: patientDetails.institutionName,
           age: Number(patientDetails.age) || undefined,
+          gender: patientDetails.gender || 'Female',
+          phone: patientDetails.phone || '',
           heightNotSure: patientDetails.heightNotSure,
           height: patientDetails.heightNotSure ? undefined : Number(patientDetails.height) || undefined,
           weightNotSure: patientDetails.weightNotSure,
@@ -191,12 +204,24 @@ export default function SelfAssessment() {
         riskLevel: analysis.riskTier,
       });
 
-      addBotMessage('Your assessment has been submitted to the doctor.', 'risk_report', {
+      setCompletedAnalysis(analysis);
+      try {
+        localStorage.setItem('streecheck_last_sync', String(Date.now()));
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('streecheck_assessments');
+          ch.postMessage({ type: 'new_assessment', id: data._id });
+          ch.close();
+        }
+      } catch {
+        // Ignore storage/broadcast errors in restricted contexts
+      }
+      addBotMessage('Your assessment has been saved to the Doctor Workstation.', 'risk_report', {
         riskResult: analysis,
         reportStatus: data.status,
       });
     } catch (err) {
       setSubmitError(err.response?.data?.message || 'Failed to save assessment to server.');
+      setCompletedAnalysis(analysis);
       addBotMessage(
         'Here is your clinical risk analysis (note: saving to server failed).',
         'risk_report',
@@ -355,6 +380,7 @@ export default function SelfAssessment() {
 
   const resetChat = () => {
     setPhase('p0_age');
+    setCompletedAnalysis(null);
     setProfile({
       ageGroup: '',
       age: '',
@@ -372,18 +398,34 @@ export default function SelfAssessment() {
     setSuggestions(['< 30 years', '30–40 years', '41–50 years', '> 50 years']);
     setMessages([
       {
-        id: 'welcome-1',
-        sender: 'bot',
-        text: `Hello ${firstName}! I am your StreeCheck Clinical Assistant.`,
-        type: 'text',
-      },
-      {
         id: 'p0-age',
         sender: 'bot',
-        text: 'Phase 0: Risk Profile Intake\nWhat is your current age group?',
+        text: `Hello ${firstName}! Let's begin your clinical screening.\n\nPhase 0 · Risk Profile Intake\nWhat is your current age group?`,
         type: 'text',
       },
     ]);
+  };
+
+  const startNextPatient = () => {
+    setPatientDetails({
+      patientName: '',
+      subjectId: `PT-${Math.floor(100000 + Math.random() * 900000)}`,
+      institutionName: patientDetails.institutionName,
+      age: '',
+      gender: 'Female',
+      phone: '',
+      height: '',
+      heightNotSure: false,
+      weight: '',
+      weightNotSure: false,
+    });
+    setConsent({
+      agreed18Plus: false,
+      agreedVoluntary: false,
+      consentImage: '',
+    });
+    setIntakeStep('details');
+    resetChat();
   };
 
   const handleImageFile = (file) => {
@@ -443,21 +485,18 @@ export default function SelfAssessment() {
             <strong style={{ color: '#0f172a', letterSpacing: '-0.01em' }}>
               Stree<span style={{ color: '#0f766e' }}>Check</span>
             </strong>
-            <span className="role-pill">Patient</span>
+            <span className="role-pill">Clinical Intake</span>
           </div>
         </div>
         <div className="topbar-actions">
-          <span style={{ fontSize: '0.88rem', color: '#475569' }}>
-            Signed in as <strong style={{ color: '#0f172a' }}>{user?.name}</strong>
-          </span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            {intakeStep === 'assessment' && (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {intakeStep === 'assessment' && !completedAnalysis && (
               <button onClick={resetChat} className="btn btn-outline btn-sm">
                 Restart
               </button>
             )}
-            <button onClick={logout} className="btn btn-outline btn-sm">
-              Sign Out
+            <button onClick={() => navigate('/')} className="btn btn-outline btn-sm">
+              ← Back to Workstation
             </button>
           </div>
         </div>
@@ -551,12 +590,28 @@ export default function SelfAssessment() {
               <div className="grid-2">
                 <label>
                   <span>
-                    Patient ID <strong style={{ color: '#dc2626' }}>*</strong>
+                    Patient Full Name <strong style={{ color: '#dc2626' }}>*</strong>
                   </span>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. SUB-00123"
+                    placeholder="e.g. Himanshi Sharma"
+                    value={patientDetails.patientName}
+                    onChange={(e) =>
+                      setPatientDetails({ ...patientDetails, patientName: e.target.value })
+                    }
+                  />
+                  <span className="muted-small">Displayed on Doctor Workstation</span>
+                </label>
+
+                <label>
+                  <span>
+                    Patient / Subject ID <strong style={{ color: '#dc2626' }}>*</strong>
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. PT-851979"
                     value={patientDetails.subjectId}
                     onChange={(e) =>
                       setPatientDetails({ ...patientDetails, subjectId: e.target.value })
@@ -574,7 +629,7 @@ export default function SelfAssessment() {
                     required
                     min="18"
                     max="95"
-                    placeholder="e.g. 45"
+                    placeholder="e.g. 32"
                     value={patientDetails.age}
                     onChange={(e) =>
                       setPatientDetails({ ...patientDetails, age: e.target.value })
@@ -582,9 +637,36 @@ export default function SelfAssessment() {
                   />
                   <span className="muted-small">Eligible range: 18 to 95 years</span>
                 </label>
+
+                <label>
+                  <span>Phone Number (optional)</span>
+                  <input
+                    type="tel"
+                    placeholder="e.g. 7895642684"
+                    value={patientDetails.phone}
+                    onChange={(e) =>
+                      setPatientDetails({ ...patientDetails, phone: e.target.value })
+                    }
+                  />
+                  <span className="muted-small">For follow-up contact</span>
+                </label>
               </div>
 
-              <div style={{ marginTop: '1rem' }}>
+              <div className="grid-2" style={{ marginTop: '1rem' }}>
+                <label>
+                  <span>Gender</span>
+                  <select
+                    value={patientDetails.gender}
+                    onChange={(e) =>
+                      setPatientDetails({ ...patientDetails, gender: e.target.value })
+                    }
+                  >
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+
                 <label>
                   <span>
                     Institution / Screening Center <strong style={{ color: '#dc2626' }}>*</strong>
@@ -918,7 +1000,10 @@ export default function SelfAssessment() {
                   onClick={() =>
                     setConsent((c) => ({
                       ...c,
-                      consentImage: createDemoConsentDataUrl(user?.name, patientDetails.subjectId),
+                      consentImage: createDemoConsentDataUrl(
+                        patientDetails.patientName,
+                        patientDetails.subjectId
+                      ),
                     }))
                   }
                   className="btn btn-outline"
@@ -956,7 +1041,10 @@ export default function SelfAssessment() {
               <button
                 type="button"
                 disabled={!consent.agreed18Plus || !consent.agreedVoluntary || !consent.consentImage}
-                onClick={() => setIntakeStep('assessment')}
+                onClick={() => {
+                  resetChat();
+                  setIntakeStep('assessment');
+                }}
                 className="btn btn-primary"
                 style={{ padding: '0.7rem 1.75rem' }}
               >
@@ -966,8 +1054,199 @@ export default function SelfAssessment() {
           </div>
         )}
 
-        {/* STEP 3: GUIDED CLINICAL ASSESSMENT CHAT */}
-        {intakeStep === 'assessment' && (
+        {/* STEP 3A: PATIENT CLINICAL ASSESSMENT REPORT (Screenshot 2 Layout) */}
+        {intakeStep === 'assessment' && completedAnalysis && (
+          <div style={{ overflowY: 'auto', flex: 1, padding: '0.75rem 0.5rem 2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
+              <button
+                type="button"
+                onClick={resetChat}
+                className="btn btn-outline btn-sm"
+              >
+                ← Modify Answers
+              </button>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  className="btn btn-outline btn-sm"
+                >
+                  Workstation History
+                </button>
+                <button
+                  type="button"
+                  onClick={startNextPatient}
+                  className="btn btn-primary btn-sm"
+                >
+                  + Start Next Patient
+                </button>
+              </div>
+            </div>
+
+            {/* Patient Banner Card */}
+            <div className="rpt-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <div className="ws-patient-avatar" style={{ width: '50px', height: '50px', fontSize: '1.05rem', background: '#1e293b', color: '#fff' }}>
+                {getInitials(patientDetails.patientName)}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <strong style={{ fontSize: '1.08rem', color: '#0f172a', display: 'block' }}>
+                  {patientDetails.patientName}
+                </strong>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0369a1', marginTop: '2px' }}>
+                  {patientDetails.subjectId}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                  <span className="ws-station-tag">{patientDetails.age} years</span>
+                  <span className="ws-station-tag">{patientDetails.gender}</span>
+                  {patientDetails.phone && <span className="ws-station-tag">{patientDetails.phone}</span>}
+                </div>
+              </div>
+            </div>
+
+            {/* Clinical Risk Stratification Card */}
+            <div className="rpt-card" style={{ background: completedAnalysis.riskTier === 'Urgent' ? '#fff7f7' : '#ffffff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+                <div>
+                  <div className="cr-micro-label">CLINICAL RISK STRATIFICATION</div>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', color: '#0f172a' }}>
+                    RISK: {completedAnalysis.riskTier.toUpperCase()}
+                  </h2>
+                </div>
+                <span className={`risk-badge risk-${completedAnalysis.riskTier.toLowerCase()}`}>
+                  • {completedAnalysis.riskTier} Risk
+                </span>
+              </div>
+
+              <div className="rpt-metrics-3">
+                <div className="rpt-metric-box">
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                    {completedAnalysis.totalScore}
+                  </div>
+                  <div className="muted-small">Score</div>
+                </div>
+                <div className="rpt-metric-box">
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                    {completedAnalysis.phased.yesSymptoms.length}
+                  </div>
+                  <div className="muted-small">Positive Indicators</div>
+                </div>
+                <div className="rpt-metric-box">
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                    +{completedAnalysis.brm.score}
+                  </div>
+                  <div className="muted-small">Baseline Modifiers</div>
+                </div>
+              </div>
+
+              {completedAnalysis.override.triggered && (
+                <div className="cr-override-alert" style={{ marginTop: '12px' }}>
+                  <strong>Safety Escalation Override:</strong>{' '}
+                  {completedAnalysis.override.rules.map((r) => `${r.title} (${r.description})`).join(' · ')}
+                </div>
+              )}
+            </div>
+
+            {/* Risk Factor Breakdown Card */}
+            <div className="rpt-card">
+              <strong style={{ fontSize: '1rem', color: '#0f172a' }}>Risk Factor Breakdown</strong>
+              <div className="rpt-breakdown-grid">
+                <div className="rpt-breakdown-item">
+                  <div className="muted-small" style={{ fontWeight: 700 }}>Baseline Risk Modifiers</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0369a1', marginTop: '4px' }}>
+                    +{completedAnalysis.brm.score} pts
+                  </div>
+                  <div className="muted-small">Age, Family History, Reproductive &amp; Lifestyle</div>
+                </div>
+                <div className="rpt-breakdown-item">
+                  <div className="muted-small" style={{ fontWeight: 700 }}>Clinical Symptoms (Phase 1)</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0369a1', marginTop: '4px' }}>
+                    {completedAnalysis.phased.phaseWeighted[1]} pts
+                  </div>
+                  <div className="muted-small">Multiplier ×{completedAnalysis.phased.multipliers[1]}</div>
+                </div>
+                <div className="rpt-breakdown-item">
+                  <div className="muted-small" style={{ fontWeight: 700 }}>Regional Findings (Phase 2)</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0369a1', marginTop: '4px' }}>
+                    {completedAnalysis.phased.phaseWeighted[2]} pts
+                  </div>
+                  <div className="muted-small">Neck &amp; Axillary territories (×{completedAnalysis.phased.multipliers[2]})</div>
+                </div>
+                <div className="rpt-breakdown-item">
+                  <div className="muted-small" style={{ fontWeight: 700 }}>Systemic Findings (Phase 3)</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0369a1', marginTop: '4px' }}>
+                    {completedAnalysis.phased.phaseWeighted[3]} pts
+                  </div>
+                  <div className="muted-small">Respiratory, CNS &amp; Musculoskeletal (×{completedAnalysis.phased.multipliers[3]})</div>
+                </div>
+                <div className="rpt-breakdown-item">
+                  <div className="muted-small" style={{ fontWeight: 700 }}>Safety Escalations</div>
+                  <div
+                    style={{
+                      fontSize: '1.05rem',
+                      fontWeight: 800,
+                      color: completedAnalysis.override.triggered ? '#b91c1c' : '#15803d',
+                      marginTop: '4px',
+                    }}
+                  >
+                    {completedAnalysis.override.triggered ? 'TRIGGERED' : 'NONE'}
+                  </div>
+                  <div className="muted-small">
+                    {completedAnalysis.override.triggered
+                      ? completedAnalysis.override.rules.map((r) => r.title).join(', ')
+                      : 'No escalation rule triggered'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Clinical Indicators Card */}
+            <div className="rpt-card">
+              <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
+                Clinical Indicators ({completedAnalysis.phased.yesSymptoms.length})
+              </strong>
+              {completedAnalysis.phased.yesSymptoms.length === 0 ? (
+                <p className="muted-small" style={{ marginTop: '8px' }}>
+                  No positive clinical indicators reported.
+                </p>
+              ) : (
+                <div className="rpt-indicators-grid">
+                  {completedAnalysis.phased.yesSymptoms.map((item) => (
+                    <div key={item.label} className="rpt-indicator-pill">
+                      <span>{item.converted_name}</span>
+                      <span className="cr-yn-pill yes">Yes</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {submitError && (
+              <div className="alert alert-error" style={{ marginBottom: '12px' }}>
+                {submitError}
+              </div>
+            )}
+
+            <div className="rpt-footer-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="btn btn-outline"
+              >
+                ← Back to Doctor Workstation
+              </button>
+              <button
+                type="button"
+                onClick={startNextPatient}
+                className="btn btn-primary"
+              >
+                + Start Next Patient
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3B: GUIDED CLINICAL ASSESSMENT CHAT */}
+        {intakeStep === 'assessment' && !completedAnalysis && (
           <div className="card chat-card">
             {/* Chat Header */}
             <div
@@ -1032,7 +1311,7 @@ export default function SelfAssessment() {
                   </button>
                   <button
                     type="button"
-                    onClick={logout}
+                    onClick={() => navigate('/')}
                     style={{
                       background: 'rgba(255,255,255,0.16)',
                       color: '#ffffff',
@@ -1044,7 +1323,7 @@ export default function SelfAssessment() {
                       cursor: 'pointer',
                     }}
                   >
-                    Exit
+                    Workstation
                   </button>
                 </div>
               </div>
